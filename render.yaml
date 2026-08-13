@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: srseva-fr
+    env: python
+    buildCommand: bash build.sh
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
+    envVars:
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: SMTP_SERVER
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: 587
+      - key: PYTHON_VERSION
+        value: 3.11.0
