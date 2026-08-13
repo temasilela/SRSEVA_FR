@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% block content %}
+	<h2>Student Registration</h2>
+	<div class="alert alert-info d-none" id="browser-warning">
+		<strong>Browser Compatibility:</strong> This page requires a modern browser with camera support. 
+		Please use <strong>Chrome</strong>, <strong>Edge</strong>, <strong>Firefox</strong>, or <strong>Safari</strong>. 
+		Make sure you're accessing via <code>http://localhost:5000</code> or <code>https://</code>
+	</div>
+	<form id="register-form" class="row g-3 mt-1">
+		<div class="col-md-6">
+			<label class="form-label">Name & Surname <span class="text-danger">*</span></label>
+			<input class="form-control" type="text" id="name" required />
+		</div>
+		<div class="col-md-6">
+			<label class="form-label">Student Number <span class="text-danger">*</span></label>
+			<input class="form-control" type="text" id="student_id" required />
+		</div>
+		<div class="col-md-6">
+			<label class="form-label">Student Email <span class="text-danger">*</span></label>
+			<div class="input-group">
+				<input class="form-control" type="text" id="email_prefix" placeholder="9-digit number" 
+					pattern="[1-9][0-9]{8}" maxlength="9" required />
+				<span class="input-group-text">@tut4life.ac.za</span>
+			</div>
+			<input type="hidden" id="email" />
+			<div class="form-text">Enter your 9-digit student number (must not start with 0)</div>
+			<div class="invalid-feedback">Must be exactly 9 digits and cannot start with 0.</div>
+		</div>
+		<div class="col-md-6">
+			<label class="form-label">Sessions <span class="text-danger">*</span></label>
+			<div class="border rounded p-3" style="max-height: 300px; overflow-y: auto;">
+				{% if classes %}
+					{% for class_row in classes %}
+					<div class="row align-items-start mb-3 session-row border-bottom pb-3">
+						<div class="col-12">
+							<div class="form-check mb-2">
+								<input class="form-check-input session-checkbox" type="checkbox" 
+									value="{{ class_row.class_name }}" 
+									id="session-{{ loop.index }}"
+									onchange="toggleSessionInputs('{{ loop.index }}')">
+								<label class="form-check-label fw-bold" for="session-{{ loop.index }}">
+									{{ class_row.class_name }}
+								</label>
+								<div class="text-muted small mt-1">
+									📅 {{ class_row.date }} | ⏰ {{ class_row.start_time }} - {{ class_row.end_time }}
+								</div>
+							</div>
+						</div>
+						<div class="col-md-12">
+							<label class="form-label form-label-sm">Predicate Mark (Minimum 40)</label>
+							<input type="number" class="form-control form-control-sm predicate-mark" 
+								id="mark-{{ loop.index }}"
+								min="40"
+								max="100"
+								placeholder="Enter mark (40-100)"
+								disabled
+								oninput="validatePredicateMark('{{ loop.index }}')">
+							<div class="invalid-feedback d-block" id="mark-error-{{ loop.index }}" style="display: none !important;">
+								Mark must be between 40 and 100
+							</div>
+						</div>
+					</div>
+					{% endfor %}
+				{% else %}
+					<p class="text-muted mb-0">No sessions available. Please add sessions first.</p>
+				{% endif %}
+			</div>
+			<div class="form-text">Select sessions and enter your predicate mark (must be 40 or above) for each</div>
+			<div class="invalid-feedback" id="sessions-error">Please select at least one session</div>
+		</div>
+		<div class="col-12">
+			<div class="ratio ratio-16x9 bg-dark rounded overflow-hidden">
+				<video id="video" autoplay playsinline class="w-100 h-100"></video>
+			</div>
+		</div>
+		<div class="col-12">
+			<div class="progress mb-3 d-none" id="capture-progress">
+				<div class="progress-bar" role="progressbar" style="width: 0%" 
+					aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0/10 Images</div>
+			</div>
+		</div>
+		<div class="col-12 d-flex gap-2">
+			<button type="button" id="start" class="btn btn-secondary">Start Camera</button>
+			<button type="button" id="capture" class="btn btn-primary" disabled>Start Capturing</button>
+		</div>
+		<div class="col-12">
+			<div id="message" class="alert d-none" role="alert"></div>
+		</div>
+		<div class="col-12">
+			<div class="row g-2" id="preview-container">
+				<!-- Captured images will appear here -->
+			</div>
+		</div>
+	</form>
+	<canvas id="canvas" class="d-none"></canvas>
+	<script>
+		function toggleSessionInputs(index) {
+			const checkbox = document.getElementById('session-' + index);
+			const markInput = document.getElementById('mark-' + index);
+			const errorDiv = document.getElementById('mark-error-' + index);
+			if (checkbox.checked) {
+				markInput.disabled = false;
+				markInput.required = true;
+			} else {
+				markInput.disabled = true;
+				markInput.required = false;
+				markInput.value = '';
+				markInput.classList.remove('is-invalid');
+				errorDiv.style.display = 'none';
+			}
+		}
+
+		function validatePredicateMark(index) {
+			const markInput = document.getElementById('mark-' + index);
+			const errorDiv = document.getElementById('mark-error-' + index);
+			const mark = parseInt(markInput.value);
+			
+			if (markInput.value === '') {
+				markInput.classList.remove('is-invalid');
+				errorDiv.style.display = 'none';
+				return true;
+			}
+			
+			if (isNaN(mark) || mark < 40 || mark > 100) {
+				markInput.classList.add('is-invalid');
+				errorDiv.style.display = 'block';
+				return false;
+			} else {
+				markInput.classList.remove('is-invalid');
+				errorDiv.style.display = 'none';
+				return true;
+			}
+		}
+	</script>
+	<script src="{{ url_for('static', filename='js/register.js') }}?v=4"></script>
+{% endblock %}

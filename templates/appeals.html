@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% block title %}Absence Appeals Management{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Absence Appeals Management</h2>
+
+    <!-- Filter Controls -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <label for="statusFilter">Filter by Status:</label>
+            <select class="form-control" id="statusFilter">
+                <option value="">All Appeals</option>
+                <option value="pending" selected>Pending Review</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+            </select>
+        </div>
+        <div class="col-md-8 d-flex align-items-end">
+            <button class="btn btn-primary" id="loadAppeals">Refresh Appeals</button>
+            <span class="ml-3 text-muted" id="appealCount"></span>
+        </div>
+    </div>
+
+    <!-- Appeals Table -->
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h5><i class="fas fa-inbox"></i> Appeals List</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Student</th>
+                            <th>Session</th>
+                            <th>Date</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Submitted</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appealsTable">
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">Click "Refresh Appeals" to load data</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-labelledby="reviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reviewModalLabel">Review Appeal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Student:</strong> <span id="modalStudent"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Session:</strong> <span id="modalSession"></span>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Date:</strong> <span id="modalDate"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Submitted:</strong> <span id="modalSubmitted"></span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <strong>Reason:</strong>
+                    <p class="border p-2 bg-light" id="modalReason"></p>
+                </div>
+                <div class="mb-3" id="modalDocumentSection" style="display: none;">
+                    <strong>Supporting Document:</strong>
+                    <p><a href="#" id="modalDocumentLink" target="_blank">View Document</a></p>
+                </div>
+                <div class="mb-3">
+                    <label for="reviewNotes" class="form-label"><strong>Review Notes:</strong></label>
+                    <textarea class="form-control" id="reviewNotes" rows="3" placeholder="Enter your review notes (optional)"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-danger" id="rejectAppeal">
+                    <i class="bi bi-x-circle"></i> Reject Appeal
+                </button>
+                <button type="button" class="btn btn-success" id="approveAppeal">
+                    <i class="bi bi-check-circle"></i> Approve Appeal
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentAppealId = null;
+let reviewModalInstance = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize Bootstrap modal
+    const modalElement = document.getElementById('reviewModal');
+    reviewModalInstance = new bootstrap.Modal(modalElement);
+    
+    // Load appeals on page load
+    loadAppeals();
+
+    // Refresh button
+    document.getElementById('loadAppeals').addEventListener('click', loadAppeals);
+
+    // Status filter change
+    document.getElementById('statusFilter').addEventListener('change', loadAppeals);
+
+    // Review actions
+    document.getElementById('approveAppeal').addEventListener('click', () => reviewAppeal('approved'));
+    document.getElementById('rejectAppeal').addEventListener('click', () => reviewAppeal('rejected'));
+});
+
+function loadAppeals() {
+    const status = document.getElementById('statusFilter').value;
+    const url = status ? `/api/appeals/list?status=${status}` : '/api/appeals/list';
+
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.ok) {
+                displayAppeals(data.appeals);
+                document.getElementById('appealCount').textContent = `${data.appeals.length} appeal(s) found`;
+            } else {
+                alert('Error loading appeals: ' + (data.error || data.message || 'Unknown error'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Failed to load appeals: ' + error.message);
+        });
+}
+
+function displayAppeals(appeals) {
+    const tbody = document.getElementById('appealsTable');
+    tbody.innerHTML = '';
+
+    if (appeals.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">No appeals found</td></tr>';
+        return;
+    }
+
+    appeals.forEach(appeal => {
+        const row = tbody.insertRow();
+        const statusBadge = getStatusBadge(appeal.status);
+        const submittedDate = new Date(appeal.submitted_at).toLocaleString();
+
+        row.innerHTML = `
+            <td>${appeal.id}</td>
+            <td><strong>${appeal.student_id}</strong><br><small>${appeal.student_name || 'Unknown'}</small></td>
+            <td>${appeal.class_name}</td>
+            <td>${appeal.date}</td>
+            <td><small>${truncateText(appeal.reason, 50)}</small></td>
+            <td>${statusBadge}</td>
+            <td><small>${submittedDate}</small></td>
+            <td>
+                ${appeal.status === 'pending' ? 
+                    `<button class="btn btn-sm btn-primary" onclick="openReviewModal(${appeal.id})">Review</button>` :
+                    `<button class="btn btn-sm btn-info" onclick="viewAppeal(${appeal.id})">View</button>`
+                }
+            </td>
+        `;
+    });
+}
+
+function openReviewModal(appealId) {
+    const status = document.getElementById('statusFilter').value;
+    const url = status ? `/api/appeals/list?status=${status}` : '/api/appeals/list';
+
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            const appeal = data.appeals.find(a => a.id === appealId);
+            if (appeal) {
+                currentAppealId = appealId;
+                document.getElementById('modalStudent').textContent = `${appeal.student_id} - ${appeal.student_name || 'Unknown'}`;
+                document.getElementById('modalSession').textContent = appeal.class_name;
+                document.getElementById('modalDate').textContent = appeal.date;
+                document.getElementById('modalSubmitted').textContent = new Date(appeal.submitted_at).toLocaleString();
+                document.getElementById('modalReason').textContent = appeal.reason;
+                
+                // Show/hide document section
+                if (appeal.document_filename) {
+                    document.getElementById('modalDocumentSection').style.display = 'block';
+                    document.getElementById('modalDocumentLink').textContent = appeal.document_filename;
+                } else {
+                    document.getElementById('modalDocumentSection').style.display = 'none';
+                }
+
+                document.getElementById('reviewNotes').value = '';
+                
+                // Show/hide action buttons based on status
+                const approveBtn = document.getElementById('approveAppeal');
+                const rejectBtn = document.getElementById('rejectAppeal');
+                if (appeal.status === 'pending') {
+                    approveBtn.style.display = 'inline-block';
+                    rejectBtn.style.display = 'inline-block';
+                } else {
+                    approveBtn.style.display = 'none';
+                    rejectBtn.style.display = 'none';
+                }
+
+                // Show modal using Bootstrap 5 API
+                reviewModalInstance.show();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Failed to load appeal details: ' + error.message);
+        });
+}
+
+function viewAppeal(appealId) {
+    openReviewModal(appealId);
+}
+
+function reviewAppeal(decision) {
+    if (!currentAppealId) return;
+
+    const notes = document.getElementById('reviewNotes').value;
+    const decisionText = decision === 'approved' ? 'APPROVE' : 'REJECT';
+
+    if (!confirm(`Are you sure you want to ${decisionText} this appeal?\n\nAn email notification will be sent to the student.`)) {
+        return;
+    }
+
+    // Disable buttons during processing
+    const approveBtn = document.getElementById('approveAppeal');
+    const rejectBtn = document.getElementById('rejectAppeal');
+    approveBtn.disabled = true;
+    rejectBtn.disabled = true;
+
+    fetch(`/api/appeals/${currentAppealId}/review`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            decision: decision,
+            review_notes: notes
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.ok) {
+            alert(`✓ Appeal ${decision.toUpperCase()} successfully!\n\nEmail notification has been sent to the student.`);
+            reviewModalInstance.hide();
+            loadAppeals();
+        } else {
+            alert('Error: ' + (data.error || data.message || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to review appeal: ' + error.message);
+    })
+    .finally(() => {
+        // Re-enable buttons
+        approveBtn.disabled = false;
+        rejectBtn.disabled = false;
+    });
+}
+
+function getStatusBadge(status) {
+    const badges = {
+        'pending': '<span class="badge bg-warning text-dark">Pending</span>',
+        'approved': '<span class="badge bg-success">Approved</span>',
+        'rejected': '<span class="badge bg-danger">Rejected</span>'
+    };
+    return badges[status] || `<span class="badge bg-secondary">${status}</span>`;
+}
+
+function truncateText(text, maxLength) {
+    if (text.length <= maxLength) return text;
+    return text.substring(0, maxLength) + '...';
+}
+</script>
+{% endblock %}

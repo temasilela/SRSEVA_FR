@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+{% block content %}
+    <h2 class="mb-4">Public Exam Check-In Dashboard</h2>
+
+    <div class="row g-3">
+        <!-- Student Lookup Section -->
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">🎓 Student Exam Registration & Attendance Lookup</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">Enter your student number to view your registered exam sessions, predicate marks, and attendance history.</p>
+                    <form id="lookup-form" class="row g-3">
+                        <div class="col-md-8">
+                            <label for="student_id" class="form-label">Student Number</label>
+                            <input type="text" class="form-control" id="student_id" name="student_id" placeholder="e.g., 251404895" required>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-search"></i> Search My Records
+                            </button>
+                        </div>
+                    </form>
+                    <div id="student-results" class="mt-4" style="display: none;">
+                        <!-- Results will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Session Statistics Section -->
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Today's Exam Session Statistics</h5>
+                    <div>
+                        <input type="date" id="date-filter" class="form-control form-control-sm" value="{{ today }}">
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Exam Session</th>
+                                    <th>Total Students</th>
+                                    <th>Checked In</th>
+                                    <th>No Show</th>
+                                    <th>Check-In Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for stat in class_stats %}
+                                <tr>
+                                    <td>{{ stat.class_name }}</td>
+                                    <td>{{ stat.total_students }}</td>
+                                    <td>
+                                        <span class="badge bg-success">{{ stat.present }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-danger">{{ stat.absent }}</span>
+                                    </td>
+                                    <td>
+                                        {% if stat.total_students > 0 %}
+                                            {{ "%.1f"|format(stat.present * 100 / stat.total_students) }}%
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center">No class data available for this date</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const lookupForm = document.getElementById('lookup-form');
+    const resultsDiv = document.getElementById('student-results');
+    const dateFilter = document.getElementById('date-filter');
+
+    lookupForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const studentId = document.getElementById('student_id').value;
+        
+        try {
+            // Fetch both registrations and attendance
+            const [regResponse, attResponse] = await Promise.all([
+                fetch(`/api/public/student-registrations/${studentId}`),
+                fetch(`/api/public/student-attendance/${studentId}`)
+            ]);
+            
+            const regData = await regResponse.json();
+            const attData = await attResponse.json();
+            
+            if (!regData.ok && !attData.ok) {
+                resultsDiv.innerHTML = `
+                    <div class="alert alert-danger">
+                        ${regData.error || attData.error || 'Student not found'}
+                    </div>
+                `;
+                resultsDiv.style.display = 'block';
+                return;
+            }
+            
+            let html = '';
+            
+            // Display student info
+            const studentName = regData.ok ? regData.student_name : (attData.ok ? attData.student.name : 'Unknown');
+            html += `<h5 class="mb-3">Student: ${studentName} (${studentId})</h5>`;
+            
+            // Display registered sessions with predicate marks
+            if (regData.ok && regData.registrations.length > 0) {
+                html += `
+                    <div class="mb-4">
+                        <h6 class="text-primary">📚 Registered Exam Sessions</h6>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Session Name</th>
+                                        <th>Predicate Mark</th>
+                                        <th>Exam Date</th>
+                                        <th>Start Time</th>
+                                        <th>End Time</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+                
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                regData.registrations.forEach(reg => {
+                    const examDate = new Date(reg.date);
+                    examDate.setHours(0, 0, 0, 0);
+                    
+                    let statusBadge = '';
+                    let rowClass = '';
+                    
+                    if (examDate < today) {
+                        statusBadge = '<span class="badge bg-secondary">Completed</span>';
+                        rowClass = 'table-secondary';
+                    } else if (examDate.getTime() === today.getTime()) {
+                        statusBadge = '<span class="badge bg-success">Today</span>';
+                        rowClass = 'table-success';
+                    } else {
+                        statusBadge = '<span class="badge bg-info">Upcoming</span>';
+                    }
+                    
+                    html += `
+                        <tr class="${rowClass}">
+                            <td><strong>${reg.class_name}</strong></td>
+                            <td class="text-center">
+                                <span class="badge bg-primary">${reg.predicate_mark || 'N/A'}</span>
+                            </td>
+                            <td>${reg.date}</td>
+                            <td>${reg.start_time}</td>
+                            <td>${reg.end_time}</td>
+                            <td>${statusBadge}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="alert alert-info mb-4">
+                        <i class="bi bi-info-circle"></i> No exam sessions registered for this student.
+                    </div>
+                `;
+            }
+            
+            // Display attendance history
+            if (attData.ok && attData.attendance.length > 0) {
+                html += `
+                    <div class="mb-3">
+                        <h6 class="text-secondary">📋 Recent Attendance History</h6>
+                        <div class="table-responsive">
+                            <table class="table table-striped table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Session</th>
+                                        <th>Date</th>
+                                        <th>Time In</th>
+                                        <th>Time Out</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+                
+                attData.attendance.forEach(record => {
+                    html += `
+                        <tr>
+                            <td>${record.class_name}</td>
+                            <td>${record.date}</td>
+                            <td>${record.time_in || '-'}</td>
+                            <td>${record.time_out || '-'}</td>
+                            <td>
+                                <span class="badge ${record.status === 'Present' ? 'bg-success' : 'bg-danger'}">
+                                    ${record.status}
+                                </span>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            resultsDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+            
+        } catch (err) {
+            resultsDiv.innerHTML = `
+                <div class="alert alert-danger">
+                    Failed to fetch student records: ${err.message}
+                </div>
+            `;
+            resultsDiv.style.display = 'block';
+        }
+    });
+
+    dateFilter.addEventListener('change', function() {
+        window.location.href = `/public-dashboard?date=${this.value}`;
+    });
+});
+</script>
+{% endblock %}

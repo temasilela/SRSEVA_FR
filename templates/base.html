@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Face Attendance MVP</title>
+		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+	</head>
+	<body>
+		<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+			<div class="container-fluid">
+				<a class="navbar-brand" href="{{ url_for('index') }}">Face Attendance</a>
+				<div class="collapse navbar-collapse">
+					<ul class="navbar-nav me-auto mb-2 mb-lg-0">
+						<li class="nav-item"><a class="nav-link" href="{{ url_for('public_dashboard') }}">Public Dashboard</a></li>
+						<li class="nav-item"><a class="nav-link" href="{{ url_for('submit_appeal_page') }}">📝 Submit Appeal</a></li>
+						{% if session.get('user_id') %}
+						<li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}">Dashboard</a></li>
+						{% if session.get('role') == 'admin' %}
+						
+						<!-- Management Dropdown -->
+						<li class="nav-item dropdown">
+							<a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+								Management
+							</a>
+							<ul class="dropdown-menu">
+								<li><a class="dropdown-item" href="{{ url_for('register_page') }}">Student Registration</a></li>
+								<li><a class="dropdown-item" href="{{ url_for('students_page') }}">Student Management</a></li>
+								<li><a class="dropdown-item" href="{{ url_for('classes_page') }}">Exam Session Management</a></li>
+								<li><hr class="dropdown-divider"></li>
+								<li><a class="dropdown-item" href="{{ url_for('scores_page') }}">📊 Exam Scores</a></li>
+								<li><a class="dropdown-item" href="{{ url_for('performance_page') }}">📈 Performance Analytics</a></li>
+								<li><hr class="dropdown-divider"></li>
+								<li><a class="dropdown-item" href="{{ url_for('maintenance_page') }}">🔧 System Maintenance</a></li>
+							</ul>
+						</li>
+						
+						<!-- Attendance Dropdown -->
+						<li class="nav-item dropdown">
+							<a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+								Attendance
+							</a>
+							<ul class="dropdown-menu">
+								<li><a class="dropdown-item" href="{{ url_for('attendance_page') }}">Check-In/Out</a></li>
+								<li><a class="dropdown-item" href="{{ url_for('records_page') }}">Attendance Records</a></li>
+								<li><a class="dropdown-item" href="{{ url_for('analytics_page') }}">Analytics</a></li>
+							</ul>
+						</li>
+						
+						<li class="nav-item"><a class="nav-link" href="{{ url_for('notify_page') }}">Notifications</a></li>
+						<li class="nav-item"><a class="nav-link" href="{{ url_for('appeals_page') }}">📋 Appeals</a></li>
+						{% else %}
+						<li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}">My Attendance</a></li>
+						{% endif %}
+						{% endif %}
+					</ul>
+					<ul class="navbar-nav">
+						{% if session.get('username') %}
+						<li class="nav-item dropdown">
+							<a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+								{{ session.get('username') }} ({{ session.get('role') }})
+							</a>
+							<ul class="dropdown-menu">
+								<li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li>
+							</ul>
+						</li>
+						{% else %}
+						<li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Login</a></li>
+						{% endif %}
+					</ul>
+				</div>
+			</div>
+		</nav>
+		{% with messages = get_flashed_messages(with_categories=true) %}
+			{% if messages %}
+				<div class="container mt-2">
+					{% for category, message in messages %}
+					<div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+						{{ message }}
+						<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+					</div>
+					{% endfor %}
+				</div>
+			{% endif %}
+		{% endwith %}
+		<main class="container py-4">
+			{% block content %}{% endblock %}
+		</main>
+		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+		{% block scripts %}{% endblock %}
+	</body>
+</html>

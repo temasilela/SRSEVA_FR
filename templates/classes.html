@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block content %}
+	<h2>Exam Session Management</h2>
+	
+	<div class="card mb-3">
+		<div class="card-header">
+			<h5 class="mb-0">Create New Exam Session</h5>
+		</div>
+		<div class="card-body">
+			<form id="create-session-form" class="row g-3">
+				<div class="col-md-4">
+					<label class="form-label">Exam Session Name <span class="text-danger">*</span></label>
+					<input type="text" class="form-control" id="class_name" required />
+				</div>
+				<div class="col-md-2">
+					<label class="form-label">Start Time <span class="text-danger">*</span></label>
+					<input type="time" class="form-control" id="start_time" required />
+				</div>
+				<div class="col-md-2">
+					<label class="form-label">End Time <span class="text-danger">*</span></label>
+					<input type="time" class="form-control" id="end_time" required />
+				</div>
+				<div class="col-md-2">
+					<label class="form-label">Date <span class="text-danger">*</span></label>
+					<input type="date" class="form-control" id="date" required />
+				</div>
+				<div class="col-md-2 d-flex align-items-end">
+					<button type="submit" class="btn btn-primary w-100">Create</button>
+				</div>
+			</form>
+			<div id="session-message" class="alert d-none mt-2"></div>
+		</div>
+	</div>
+
+	<div class="card">
+		<div class="card-header">
+			<h5 class="mb-0">Existing Exam Sessions</h5>
+		</div>
+		<div class="card-body">
+			{% if classes %}
+			<div class="table-responsive">
+				<table class="table table-striped table-hover">
+					<thead>
+						<tr>
+							<th>Exam Session Name</th>
+							<th>Date</th>
+							<th>Start Time</th>
+							<th>End Time</th>
+							<th>Created</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for class_item in classes %}
+						<tr>
+							<td>{{ class_item.class_name }}</td>
+							<td>{{ class_item.date }}</td>
+							<td>{{ class_item.start_time }}</td>
+							<td>{{ class_item.end_time }}</td>
+							<td>
+								{% if class_item.created_at %}
+									{% set created = class_item.created_at %}
+									{% if created is string %}
+										{{ created[:10] }}
+									{% elif created %}
+										{{ created.strftime('%Y-%m-%d') if hasattr(created, 'strftime') else str(created)[:10] }}
+									{% else %}
+										-
+									{% endif %}
+								{% else %}
+									-
+								{% endif %}
+							</td>
+						</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+			{% else %}
+			<p class="text-muted text-center">No exam sessions created yet. Create one above.</p>
+			{% endif %}
+		</div>
+	</div>
+
+	<script>
+		document.getElementById('create-session-form').addEventListener('submit', async function(e){
+			e.preventDefault();
+			const messageDiv = document.getElementById('session-message');
+			const payload = {
+				class_name: document.getElementById('class_name').value,
+				start_time: document.getElementById('start_time').value,
+				end_time: document.getElementById('end_time').value,
+				date: document.getElementById('date').value
+			};
+			
+			messageDiv.className = 'alert alert-secondary mt-2';
+			messageDiv.textContent = 'Creating...';
+			messageDiv.classList.remove('d-none');
+			
+			try{
+				const res = await fetch('/api/class', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(payload)
+				});
+				const json = await res.json();
+				if(json.ok){
+					messageDiv.className = 'alert alert-success mt-2';
+					messageDiv.textContent = json.message || 'Session created successfully';
+					this.reset();
+					setTimeout(() => location.reload(), 1500);
+				}else{
+					messageDiv.className = 'alert alert-danger mt-2';
+					messageDiv.textContent = json.error || 'Failed to create session';
+				}
+			}catch(err){
+				messageDiv.className = 'alert alert-danger mt-2';
+				messageDiv.textContent = 'Request failed: ' + err.message;
+			}
+		});
+		
+		// Set default date to today
+		document.getElementById('date').valueAsDate = new Date();
+	</script>
+{% endblock %}
+

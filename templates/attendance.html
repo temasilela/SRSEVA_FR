@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block content %}
+	<div class="d-flex justify-content-between align-items-start mb-3">
+		<div>
+			<h2>Attendance Recording</h2>
+			<p class="text-muted mb-0">Select a session and allow camera access. Faces will be recognized and logged automatically.</p>
+		</div>
+		<div class="text-end">
+			<h3 id="current-time" class="h4 mb-1 text-primary">00:00:00</h3>
+			<div id="session-info" class="small text-muted">No active session</div>
+		</div>
+	</div>
+
+	<div class="alert alert-info d-none" id="browser-warning">
+		<strong>Browser Compatibility:</strong> This page requires a modern browser with camera support. 
+		Please use <strong>Chrome</strong>, <strong>Edge</strong>, <strong>Firefox</strong>, or <strong>Safari</strong>. 
+		Make sure you're accessing via <code>http://localhost:5000</code> or <code>https://</code>
+	</div>
+
+	<!-- Active Sessions Display -->
+	<div class="card mb-3" id="active-sessions-container">
+		<div class="card-header bg-primary text-white">
+			<h5 class="mb-0">📋 Currently Active Sessions</h5>
+		</div>
+		<div class="card-body">
+			<div id="active-sessions-list" class="mb-0">
+				<div class="text-center text-muted py-3">
+					<div class="spinner-border spinner-border-sm me-2" role="status"></div>
+					Loading active sessions...
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="row g-3 mb-3">
+		<div class="col-md-6">
+			<label class="form-label">Select Active Session <span class="text-danger">*</span></label>
+			<select class="form-select" id="class-select" required>
+				<option value="">-- Waiting for active sessions --</option>
+			</select>
+			<small class="text-muted">Only sessions that are currently active (between start and end time) appear here</small>
+		</div>
+		<div class="col-md-6">
+			<label class="form-label">Student Number (Optional - for manual entry)</label>
+			<input type="text" class="form-control" id="student-number-input" placeholder="Enter student number" maxlength="20">
+			<small class="text-muted">Leave blank to use face recognition only</small>
+		</div>
+	</div>
+	<div class="row g-3 mb-3">
+		<div class="col-md-3 d-flex align-items-end">
+			<button type="button" id="check-in" class="btn btn-success w-100">Check In</button>
+		</div>
+		<div class="col-md-3 d-flex align-items-end">
+			<button type="button" id="check-out" class="btn btn-info w-100">Mark Exam Complete</button>
+		</div>
+		<div class="col-md-6 d-flex align-items-center">
+			<div id="manual-entry-hint" class="small text-muted">Enter student number above for manual check-in/out, or use camera for face recognition</div>
+		</div>
+	</div>
+	<div class="row g-3 mb-3">
+		<div class="col-md-3">
+			<button type="button" id="start-camera" class="btn btn-primary w-100">Start Camera</button>
+		</div>
+		<div class="col-md-3">
+			<button type="button" id="stop-camera" class="btn btn-secondary w-100">Stop Camera</button>
+		</div>
+		<div class="col-md-6 d-flex align-items-end">
+			<div id="camera-hint" class="small text-muted">Click Start Camera and allow permissions when prompted.</div>
+		</div>
+	</div>
+	<div class="row g-3">
+		<div class="col-lg-8">
+			<div class="bg-dark rounded overflow-hidden" style="height: 480px; position: relative;">
+				<video id="video" autoplay playsinline style="width:100%; height:100%; object-fit:cover;"></video>
+				<img id="video-fallback" class="d-none" alt="Camera stream fallback" style="width:100%; height:100%; object-fit:cover; position:absolute; left:0; top:0;" />
+				<canvas id="overlay" style="position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none;"></canvas>
+			</div>
+			</div>
+		</div>
+		<div class="col-lg-4">
+			<div class="card">
+				<div class="card-header">Status</div>
+				<div class="card-body">
+					<div id="status" class="small text-muted">Select a class to start</div>
+					<ul id="recognized" class="mt-2 list-group list-group-flush"></ul>
+				</div>
+			</div>
+			<a class="btn btn-outline-secondary mt-3 w-100" href="{{ url_for('records_page') }}">View Records</a>
+		</div>
+	</div>
+	<canvas id="canvas" class="d-none"></canvas>
+	<script src="{{ url_for('static', filename='js/attendance.js') }}"></script>
+{% endblock %}

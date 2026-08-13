@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+
+{% block title %}Exam Scores Entry{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+	<h2 class="mb-4">Exam Scores Entry</h2>
+	
+	<div class="card mb-4">
+		<div class="card-body">
+			<h5 class="card-title">Select Session</h5>
+			<div class="row">
+				<div class="col-md-6">
+					<select class="form-select" id="session-select">
+						<option value="">-- Select Session --</option>
+						{% for cls in classes %}
+						<option value="{{ cls.class_name }}">{{ cls.class_name }}</option>
+						{% endfor %}
+					</select>
+				</div>
+				<div class="col-md-6">
+					<input type="date" class="form-control" id="date-select" value="{{ today }}">
+				</div>
+			</div>
+			<button class="btn btn-primary mt-3" id="load-students-btn">Load Students</button>
+		</div>
+	</div>
+	
+	<div id="scores-table-container" class="d-none">
+		<div class="card">
+			<div class="card-body">
+				<h5 class="card-title">Enter Scores</h5>
+				<div class="table-responsive">
+					<table class="table table-striped">
+						<thead>
+							<tr>
+								<th>Student ID</th>
+								<th>Name</th>
+								<th>Duration (min)</th>
+								<th>Score (out of 100)</th>
+								<th>Total Marks</th>
+								<th>Grade</th>
+							</tr>
+						</thead>
+						<tbody id="students-tbody">
+						</tbody>
+					</table>
+				</div>
+				<button class="btn btn-success mt-3" id="submit-scores-btn">
+					<i class="bi bi-check-circle"></i> Submit Scores
+				</button>
+			</div>
+		</div>
+	</div>
+	
+	<div id="result-message" class="alert mt-3 d-none"></div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+	const sessionSelect = document.getElementById('session-select');
+	const dateSelect = document.getElementById('date-select');
+	const loadBtn = document.getElementById('load-students-btn');
+	const submitBtn = document.getElementById('submit-scores-btn');
+	const container = document.getElementById('scores-table-container');
+	const tbody = document.getElementById('students-tbody');
+	const resultMsg = document.getElementById('result-message');
+	
+	// Set today's date
+	dateSelect.valueAsDate = new Date();
+	
+	loadBtn.addEventListener('click', async function() {
+		const sessionName = sessionSelect.value;
+		const date = dateSelect.value;
+		
+		if (!sessionName || !date) {
+			alert('Please select a session and date');
+			return;
+		}
+		
+		loadBtn.disabled = true;
+		loadBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Loading...';
+		
+		try {
+			// Fetch students and attendance for this session
+			const response = await fetch(`/api/records?class=${encodeURIComponent(sessionName)}&date=${date}`);
+			const data = await response.json();
+			
+			if (data.ok && data.records) {
+				tbody.innerHTML = '';
+				
+				data.records.forEach(record => {
+					const duration = calculateDuration(record.time_in, record.time_out);
+					
+					const row = document.createElement('tr');
+					row.innerHTML = `
+						<td>${record.student_id}</td>
+						<td>${record.student_name}</td>
+						<td>${duration || 'N/A'}</td>
+						<td><input type="number" class="form-control form-control-sm score-input" data-student-id="${record.student_id}" min="0" max="100" step="0.1"></td>
+						<td><input type="number" class="form-control form-control-sm total-marks-input" data-student-id="${record.student_id}" value="100" min="1"></td>
+						<td class="grade-display" data-student-id="${record.student_id}">-</td>
+					`;
+					tbody.appendChild(row);
+				});
+				
+				// Add event listeners to calculate grade
+				document.querySelectorAll('.score-input, .total-marks-input').forEach(input => {
+					input.addEventListener('input', updateGrade);
+				});
+				
+				container.classList.remove('d-none');
+			} else {
+				alert('No records found for this session');
+			}
+		} catch (err) {
+			alert('Error loading students: ' + err.message);
+		} finally {
+			loadBtn.disabled = false;
+			loadBtn.innerHTML = 'Load Students';
+		}
+	});
+	
+	function calculateDuration(timeIn, timeOut) {
+		if (!timeIn || !timeOut) return null;
+		try {
+			const [h1, m1] = timeIn.split(':').map(Number);
+			const [h2, m2] = timeOut.split(':').map(Number);
+			const minutes = (h2 * 60 + m2) - (h1 * 60 + m1);
+			return minutes > 0 ? minutes : null;
+		} catch {
+			return null;
+		}
+	}
+	
+	function updateGrade(event) {
+		const studentId = event.target.dataset.studentId;
+		const scoreInput = document.querySelector(`.score-input[data-student-id="${studentId}"]`);
+		const totalMarksInput = document.querySelector(`.total-marks-input[data-student-id="${studentId}"]`);
+		const gradeDisplay = document.querySelector(`.grade-display[data-student-id="${studentId}"]`);
+		
+		const score = parseFloat(scoreInput.value);
+		const totalMarks = parseFloat(totalMarksInput.value);
+		
+		if (score >= 0 && totalMarks > 0) {
+			const percentage = (score / totalMarks) * 100;
+			let grade = 'F';
+			if (percentage >= 80) grade = 'A';
+			else if (percentage >= 70) grade = 'B';
+			else if (percentage >= 60) grade = 'C';
+			else if (percentage >= 50) grade = 'D';
+			
+			gradeDisplay.textContent = grade;
+			gradeDisplay.className = `grade-display text-${grade === 'F' ? 'danger' : grade === 'D' ? 'warning' : 'success'}`;
+		} else {
+			gradeDisplay.textContent = '-';
+		}
+	}
+	
+	submitBtn.addEventListener('click', async function() {
+		const sessionName = sessionSelect.value;
+		const date = dateSelect.value;
+		
+		const scores = [];
+		const rows = tbody.querySelectorAll('tr');
+		
+		rows.forEach(row => {
+			const studentId = row.querySelector('.score-input').dataset.studentId;
+			const score = parseFloat(row.querySelector('.score-input').value);
+			const totalMarks = parseFloat(row.querySelector('.total-marks-input').value);
+			
+			if (score >= 0 && totalMarks > 0) {
+				scores.push({
+					student_id: studentId,
+					class_name: sessionName,
+					date: date,
+					score: score,
+					total_marks: totalMarks
+				});
+			}
+		});
+		
+		if (scores.length === 0) {
+			alert('Please enter at least one score');
+			return;
+		}
+		
+		submitBtn.disabled = true;
+		submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Submitting...';
+		
+		try {
+			const response = await fetch('/api/scores/submit', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ scores: scores })
+			});
+			
+			const data = await response.json();
+			
+			if (data.ok) {
+				resultMsg.className = 'alert alert-success mt-3';
+				resultMsg.textContent = data.message;
+				resultMsg.classList.remove('d-none');
+				
+				// Clear inputs
+				document.querySelectorAll('.score-input').forEach(input => input.value = '');
+				document.querySelectorAll('.grade-display').forEach(display => display.textContent = '-');
+			} else {
+				resultMsg.className = 'alert alert-danger mt-3';
+				resultMsg.textContent = 'Error: ' + data.error;
+				resultMsg.classList.remove('d-none');
+			}
+		} catch (err) {
+			resultMsg.className = 'alert alert-danger mt-3';
+			resultMsg.textContent = 'Error: ' + err.message;
+			resultMsg.classList.remove('d-none');
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.innerHTML = '<i class="bi bi-check-circle"></i> Submit Scores';
+		}
+	});
+});
+</script>
+{% endblock %}

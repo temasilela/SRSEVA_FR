@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block content %}
+    <h2>Exam Check-In Analytics</h2>
+
+    <!-- Time Period and Class Selection -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form id="analytics-filter" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Class</label>
+                    <select name="class" class="form-select" id="class-select">
+                        <option value="">All Exam Sessions</option>
+                        {% for class_row in classes %}
+                        <option value="{{ class_row.class_name }}">{{ class_row.class_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Time Period</label>
+                    <select name="period" class="form-select" id="period-select">
+                        <option value="day">Daily</option>
+                        <option value="week">Weekly</option>
+                        <option value="month">Monthly</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Date Range</label>
+                    <input type="month" class="form-control" id="date-range" name="date">
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Overview Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white h-100">
+                <div class="card-body">
+                    <h6 class="card-title">Total Students</h6>
+                    <h2 class="mb-0" id="total-students">-</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white h-100">
+                <div class="card-body">
+                    <h6 class="card-title">Check-In Rate</h6>
+                    <h2 class="mb-0" id="avg-attendance">-</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark h-100">
+                <div class="card-body">
+                    <h6 class="card-title">Late for Exam</h6>
+                    <h2 class="mb-0" id="late-arrivals">-</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white h-100">
+                <div class="card-body">
+                    <h6 class="card-title">Absences</h6>
+                    <h2 class="mb-0" id="total-absences">-</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <!-- Attendance Trend -->
+        <div class="col-md-8">
+            <div class="card h-100">
+                <div class="card-header">
+                    Attendance Trend
+                </div>
+                <div class="card-body">
+                    <canvas id="attendance-trend"></canvas>
+                </div>
+            </div>
+        </div>
+        <!-- Top Absentees -->
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    Top Absentees
+                </div>
+                <div class="card-body">
+                    <canvas id="top-absentees"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Stats -->
+    <div class="row">
+        <!-- Per Student Stats -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Student Statistics</span>
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-secondary active" data-view="chart">Chart</button>
+                        <button type="button" class="btn btn-outline-secondary" data-view="table">Table</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-view">
+                        <canvas id="student-stats"></canvas>
+                    </div>
+                    <div class="table-view d-none">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Present</th>
+                                        <th>Late for Exam</th>
+                                        <th>Absent</th>
+                                        <th>Attendance %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="student-stats-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Per Session Stats -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    Exam Session Statistics
+                </div>
+                <div class="card-body">
+                    <canvas id="class-stats"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Include Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Analytics JavaScript -->
+    <script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

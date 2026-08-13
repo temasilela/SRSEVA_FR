@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block content %}
+	<h2>My Exam Check-Ins</h2>
+	<p class="text-muted">Welcome, <strong>{{ username }}</strong>{% if student_id %} (Number: {{ student_id }}){% endif %}</p>
+	
+	{% if attendance %}
+	<div class="card">
+		<div class="card-header">
+			<h5 class="mb-0">Check-In History</h5>
+		</div>
+		<div class="card-body">
+			<div class="table-responsive">
+				<table class="table table-striped table-hover">
+					<thead>
+						<tr>
+							<th>Date</th>
+							<th>Class</th>
+							<th>Time Slot</th>
+							<th>Check-In Time</th>
+							<th>Completion Time</th>
+							<th>Status</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for record in attendance %}
+						<tr>
+							<td>{{ record.date }}</td>
+							<td>{{ record.class_name }}</td>
+							<td>{{ record.time_slot or '-' }}</td>
+							<td>{{ record.time_in or '-' }}</td>
+							<td>{{ record.time_out or '-' }}</td>
+							<td>
+								<span class="badge {% if record.status == 'Present' %}bg-success{% else %}bg-danger{% endif %}">
+									{{ record.status }}
+								</span>
+							</td>
+						</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+	{% else %}
+	<div class="alert alert-info">
+		{% if student_id %}
+		No attendance records found.
+		{% else %}
+		<p><strong>Account not linked to a student record.</strong></p>
+		<p>Please contact an administrator to link your account (username: <code>{{ username }}</code>) to a student number.</p>
+		{% endif %}
+	</div>
+	{% endif %}
+{% endblock %}
+

@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block content %}
+	<h2>Live Camera Stream (Server)</h2>
+	<p class="text-muted">Server-side OpenCV stream via multipart/x-mixed-replace.</p>
+	<img id="mjpeg" class="img-fluid rounded border" src="{{ url_for('video_feed') }}" alt="Stream" />
+{% endblock %}

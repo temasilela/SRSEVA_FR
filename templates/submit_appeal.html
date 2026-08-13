@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Submit Absence Appeal{% endblock %}
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4><i class="fas fa-file-alt"></i> Submit Absence Appeal</h4>
+                    <p class="mb-0 small">If you were unable to attend an exam session, please submit your appeal here</p>
+                </div>
+                <div class="card-body">
+                    <form id="appealForm">
+                        <!-- Student ID -->
+                        <div class="form-group">
+                            <label for="studentId"><strong>Student ID:</strong> <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="studentId" placeholder="Enter your student ID" required>
+                            <small class="form-text text-muted">Your official student identification number</small>
+                        </div>
+
+                        <!-- Session Selection -->
+                        <div class="form-group">
+                            <label for="sessionSelect"><strong>Exam Session:</strong> <span class="text-danger">*</span></label>
+                            <select class="form-control" id="sessionSelect" required>
+                                <option value="">-- Select the exam session you missed --</option>
+                            </select>
+                        </div>
+
+                        <!-- Date Selection -->
+                        <div class="form-group">
+                            <label for="dateSelect"><strong>Exam Date:</strong> <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="dateSelect" required>
+                            <small class="form-text text-muted">Select the date of the exam you missed</small>
+                        </div>
+
+                        <!-- Reason -->
+                        <div class="form-group">
+                            <label for="reasonText"><strong>Reason for Absence:</strong> <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="reasonText" rows="5" placeholder="Please provide a detailed explanation of why you were unable to attend the exam..." required></textarea>
+                            <small class="form-text text-muted">Be specific and honest. Common reasons: illness, family emergency, transportation issues, etc.</small>
+                        </div>
+
+                        <!-- Supporting Document (Optional) -->
+                        <div class="form-group">
+                            <label for="supportingDoc"><strong>Supporting Document (Optional):</strong></label>
+                            <input type="file" class="form-control-file" id="supportingDoc" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                            <small class="form-text text-muted">Upload medical certificate, police report, or other supporting evidence (Max 5MB)</small>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="form-group mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitBtn">
+                                <i class="fas fa-paper-plane"></i> Submit Appeal
+                            </button>
+                        </div>
+
+                        <!-- Status Message -->
+                        <div id="statusMessage" style="display: none;" class="alert mt-3" role="alert"></div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Information Card -->
+            <div class="card mt-4">
+                <div class="card-body bg-light">
+                    <h6><i class="fas fa-info-circle"></i> Important Information:</h6>
+                    <ul class="mb-0 small">
+                        <li>Appeals must be submitted within 48 hours of the missed exam</li>
+                        <li>All fields marked with <span class="text-danger">*</span> are required</li>
+                        <li>You will receive an email notification once your appeal is reviewed</li>
+                        <li>Supporting documents strengthen your appeal but are not mandatory</li>
+                        <li>False or misleading information may result in disciplinary action</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Load available sessions
+    fetch('/get_classes')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.getElementById('sessionSelect');
+            data.classes.forEach(cls => {
+                const option = document.createElement('option');
+                option.value = cls;
+                option.textContent = cls;
+                select.appendChild(option);
+            });
+        })
+        .catch(error => console.error('Error loading sessions:', error));
+
+    // Form submission
+    document.getElementById('appealForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitAppeal();
+    });
+});
+
+function submitAppeal() {
+    const studentId = document.getElementById('studentId').value.trim();
+    const session = document.getElementById('sessionSelect').value;
+    const date = document.getElementById('dateSelect').value;
+    const reason = document.getElementById('reasonText').value.trim();
+    const fileInput = document.getElementById('supportingDoc');
+
+    // Validation
+    if (!studentId || !session || !date || !reason) {
+        showStatus('Please fill in all required fields', 'danger');
+        return;
+    }
+
+    if (reason.length < 20) {
+        showStatus('Please provide a more detailed reason (at least 20 characters)', 'danger');
+        return;
+    }
+
+    // Check file size if uploaded
+    if (fileInput.files.length > 0) {
+        const fileSize = fileInput.files[0].size / 1024 / 1024; // Convert to MB
+        if (fileSize > 5) {
+            showStatus('File size must be less than 5MB', 'danger');
+            return;
+        }
+    }
+
+    // Disable submit button
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+
+    // Prepare form data
+    const formData = new FormData();
+    formData.append('student_id', studentId);
+    formData.append('class_name', session);
+    formData.append('date', date);
+    formData.append('reason', reason);
+    
+    if (fileInput.files.length > 0) {
+        formData.append('supporting_document', fileInput.files[0]);
+    }
+
+    // Submit to API
+    fetch('/api/appeals/submit', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.ok) {
+            showStatus('Appeal submitted successfully! You will receive an email notification once it is reviewed.', 'success');
+            document.getElementById('appealForm').reset();
+            
+            // Scroll to status message
+            document.getElementById('statusMessage').scrollIntoView({ behavior: 'smooth' });
+        } else {
+            showStatus('Error: ' + (data.error || data.message || 'Unknown error'), 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showStatus('Failed to submit appeal. Please try again later.', 'danger');
+    })
+    .finally(() => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Appeal';
+    });
+}
+
+function showStatus(message, type) {
+    const statusDiv = document.getElementById('statusMessage');
+    statusDiv.className = `alert alert-${type} mt-3`;
+    statusDiv.textContent = message;
+    statusDiv.style.display = 'block';
+
+    // Hide after 10 seconds for non-success messages
+    if (type !== 'success') {
+        setTimeout(() => {
+            statusDiv.style.display = 'none';
+        }, 10000);
+    }
+}
+</script>
+
+<style>
+.card {
+    border: none;
+    border-radius: 10px;
+}
+.card-header {
+    border-radius: 10px 10px 0 0 !important;
+}
+.form-control:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+}
+</style>
+{% endblock %}

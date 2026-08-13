@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+{% block title %}Performance Analytics{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Performance Analytics Dashboard</h2>
+    
+    <!-- Session Selection -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <label for="sessionSelect">Select Session:</label>
+            <select class="form-control" id="sessionSelect">
+                <option value="">-- Choose a session --</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label for="dateSelect">Select Date:</label>
+            <input type="date" class="form-control" id="dateSelect">
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <button class="btn btn-primary" id="loadAnalytics">Load Analytics</button>
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="row mb-4" id="summaryStats" style="display: none;">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h6 class="card-title">Total Students</h6>
+                    <h3 id="totalStudents">0</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h6 class="card-title">Average Score</h6>
+                    <h3 id="avgScore">0%</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h6 class="card-title">Pass Rate</h6>
+                    <h3 id="passRate">0%</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h6 class="card-title">Avg Duration</h6>
+                    <h3 id="avgDuration">0 min</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Performers -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5><i class="fas fa-trophy"></i> Top Performers (By Score)</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Student</th>
+                                <th>Score</th>
+                                <th>Grade</th>
+                                <th>Duration</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topPerformersTable">
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No data loaded</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Efficiency Leaders -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5><i class="fas fa-bolt"></i> Efficiency Leaders (Score/Minute)</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Student</th>
+                                <th>Score</th>
+                                <th>Grade</th>
+                                <th>Duration</th>
+                                <th>Efficiency</th>
+                            </tr>
+                        </thead>
+                        <tbody id="efficiencyLeadersTable">
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">No data loaded</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Students Needing Support -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Students Needing Support</h5>
+                    <small>Students with low scores or excessive exam duration</small>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Score</th>
+                                <th>Grade</th>
+                                <th>Duration</th>
+                                <th>Issue</th>
+                            </tr>
+                        </thead>
+                        <tbody id="supportNeededTable">
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">No data loaded</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Make grade badges more visible */
+.badge {
+    font-size: 0.9rem;
+    font-weight: bold;
+    padding: 0.4rem 0.7rem;
+    border-radius: 0.25rem;
+}
+
+.badge.bg-success {
+    background-color: #28a745 !important;
+    color: white !important;
+}
+
+.badge.bg-primary {
+    background-color: #007bff !important;
+    color: white !important;
+}
+
+.badge.bg-info {
+    background-color: #17a2b8 !important;
+    color: white !important;
+}
+
+.badge.bg-warning {
+    background-color: #ffc107 !important;
+    color: #212529 !important;
+}
+
+.badge.bg-danger {
+    background-color: #dc3545 !important;
+    color: white !important;
+}
+
+.badge.bg-secondary {
+    background-color: #6c757d !important;
+    color: white !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Load available sessions
+    fetch('/get_classes')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.getElementById('sessionSelect');
+            data.classes.forEach(cls => {
+                const option = document.createElement('option');
+                option.value = cls;
+                option.textContent = cls;
+                select.appendChild(option);
+            });
+        })
+        .catch(error => console.error('Error loading sessions:', error));
+
+    // Load analytics button
+    document.getElementById('loadAnalytics').addEventListener('click', function() {
+        const session = document.getElementById('sessionSelect').value;
+        const date = document.getElementById('dateSelect').value;
+
+        if (!session || !date) {
+            alert('Please select both session and date');
+            return;
+        }
+
+        // Show loading state
+        this.disabled = true;
+        this.textContent = 'Loading...';
+
+        // Fetch analytics data
+        fetch(`/api/performance/analytics?class_name=${encodeURIComponent(session)}&date=${date}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.ok) {
+                    displaySummaryStats(data.summary);
+                    displayTopPerformers(data.top_performers);
+                    displayEfficiencyLeaders(data.efficiency_leaders);
+                    displaySupportNeeded(data.students_needing_support);
+                    document.getElementById('summaryStats').style.display = 'flex';
+                } else {
+                    alert('Error loading analytics: ' + (data.error || data.message || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to load analytics: ' + error.message);
+            })
+            .finally(() => {
+                this.disabled = false;
+                this.textContent = 'Load Analytics';
+            });
+    });
+});
+
+function displaySummaryStats(summary) {
+    document.getElementById('totalStudents').textContent = summary.total_students;
+    document.getElementById('avgScore').textContent = summary.avg_score.toFixed(1) + '%';
+    document.getElementById('passRate').textContent = summary.pass_rate.toFixed(1) + '%';
+    document.getElementById('avgDuration').textContent = summary.avg_duration.toFixed(0) + ' min';
+}
+
+function displayTopPerformers(performers) {
+    const tbody = document.getElementById('topPerformersTable');
+    tbody.innerHTML = '';
+
+    if (performers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No students found</td></tr>';
+        return;
+    }
+
+    performers.forEach((student, index) => {
+        const row = tbody.insertRow();
+        row.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${student.student_id} - ${student.name}</td>
+            <td>${student.score}</td>
+            <td><span class="badge bg-${getGradeBadgeClass(student.grade)}">${student.grade}</span></td>
+            <td>${student.duration_minutes ? student.duration_minutes + ' min' : 'N/A'}</td>
+        `;
+    });
+}
+
+function displayEfficiencyLeaders(leaders) {
+    const tbody = document.getElementById('efficiencyLeadersTable');
+    tbody.innerHTML = '';
+
+    if (leaders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No students found</td></tr>';
+        return;
+    }
+
+    leaders.forEach((student, index) => {
+        const row = tbody.insertRow();
+        row.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${student.student_id} - ${student.name}</td>
+            <td>${student.score}</td>
+            <td><span class="badge bg-${getGradeBadgeClass(student.grade)}">${student.grade}</span></td>
+            <td>${student.duration_minutes ? student.duration_minutes + ' min' : 'N/A'}</td>
+            <td><strong>${student.efficiency ? student.efficiency.toFixed(2) : 'N/A'}</strong> pts/min</td>
+        `;
+    });
+}
+
+function displaySupportNeeded(students) {
+    const tbody = document.getElementById('supportNeededTable');
+    tbody.innerHTML = '';
+
+    if (students.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-success">All students performing well!</td></tr>';
+        return;
+    }
+
+    students.forEach(student => {
+        const row = tbody.insertRow();
+        row.innerHTML = `
+            <td>${student.student_id}</td>
+            <td>${student.name}</td>
+            <td>${student.score}</td>
+            <td><span class="badge bg-${getGradeBadgeClass(student.grade)}">${student.grade}</span></td>
+            <td>${student.duration_minutes ? student.duration_minutes + ' min' : 'N/A'}</td>
+            <td>${student.issue}</td>
+        `;
+    });
+}
+
+function getGradeBadgeClass(grade) {
+    const gradeColors = {
+        'A': 'success',
+        'B': 'primary',
+        'C': 'info',
+        'D': 'warning',
+        'F': 'danger'
+    };
+    return gradeColors[grade] || 'secondary';
+}
+</script>
+{% endblock %}

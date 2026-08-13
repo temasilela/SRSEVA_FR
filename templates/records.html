@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block content %}
+	<h2>Exam Check-In Records</h2>
+	
+	<div class="card mb-4">
+		<div class="card-body">
+			<form method="GET" class="row g-3">
+				<div class="col-md-4">
+					<label class="form-label">Filter by Session</label>
+					<select name="class" class="form-select">
+						<option value="">All Exam Sessions</option>
+						{% for class_row in classes %}
+						<option value="{{ class_row.class_name }}" {% if selected_class == class_row.class_name %}selected{% endif %}>
+							{{ class_row.class_name }}
+						</option>
+						{% endfor %}
+					</select>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label">Filter by Date</label>
+					<select name="date" class="form-select">
+						<option value="">All Dates</option>
+						{% for date_row in dates %}
+						<option value="{{ date_row.date }}" {% if selected_date == date_row.date %}selected{% endif %}>
+							{{ date_row.date }}
+						</option>
+						{% endfor %}
+					</select>
+				</div>
+				<div class="col-md-4 d-flex align-items-end">
+					<button type="submit" class="btn btn-primary me-2">Filter</button>
+					<a href="{{ url_for('records_page') }}" class="btn btn-outline-secondary me-2">Clear</a>
+					<a href="/api/export?class={{ selected_class }}&date={{ selected_date }}" class="btn btn-success">Export CSV</a>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<div class="table-responsive">
+		<table class="table table-striped table-bordered table-hover">
+			<thead class="table-dark">
+				<tr>
+					<th>Date</th>
+					<th>Session</th>
+					<th>Student Number</th>
+					<th>Name & Surname</th>
+					<th>Time Slot</th>
+					<th>Check-In Time</th>
+					<th>Completion Time</th>
+					<th>Status</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for r in rows %}
+				<tr>
+					<td>{{ r.date }}</td>
+					<td>{{ r.class_name }}</td>
+					<td>{{ r.student_id }}</td>
+					<td>{{ r.name or '-' }}</td>
+					<td>{{ r.time_slot or '-' }}</td>
+					<td>{{ r.time_in or '-' }}</td>
+					<td>{{ r.time_out or '-' }}</td>
+					<td>
+						<span class="badge {% if r.status == 'Present' %}bg-success{% else %}bg-danger{% endif %}">
+							{{ r.status }}
+						</span>
+					</td>
+				</tr>
+				{% else %}
+				<tr>
+					<td colspan="8" class="text-center text-muted py-4">No records found</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+{% endblock %}

@@ -1,0 +1,397 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="bi bi-tools"></i> 🔧 System Maintenance Guide</h2>
+            <p class="text-muted">MVP maintenance procedures to keep SRSEVA stable, secure, and reliable</p>
+        </div>
+    </div>
+
+    <!-- Quick Access Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-danger">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-danger">🚨 Critical</h5>
+                    <p class="card-text">System crashes, data loss</p>
+                    <small class="text-muted">Fix immediately</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-warning">⚠️ High Priority</h5>
+                    <p class="card-text">Recognition failures, emails</p>
+                    <small class="text-muted">Fix within 1 week</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-info">📋 Medium</h5>
+                    <p class="card-text">UI issues, minor bugs</p>
+                    <small class="text-muted">Fix within 1 month</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-secondary">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-secondary">💡 Low</h5>
+                    <p class="card-text">Nice-to-have features</p>
+                    <small class="text-muted">Consider later</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Weekly Maintenance Checklist -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">📅 Weekly System Checklist</h4>
+            <small>Run every Monday morning</small>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>Hardware & Recognition</h5>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <input type="checkbox" class="form-check-input me-2" id="check1">
+                            <label for="check1">Camera feed displays correctly on attendance page</label>
+                        </li>
+                        <li class="list-group-item">
+                            <input type="checkbox" class="form-check-input me-2" id="check2">
+                            <label for="check2">Test face recognition with known student</label>
+                        </li>
+                        <li class="list-group-item">
+                            <input type="checkbox" class="form-check-input me-2" id="check3">
+                            <label for="check3">Verify camera position and lighting</label>
+                        </li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h5>System & Application</h5>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <input type="checkbox" class="form-check-input me-2" id="check4">
+                            <label for="check4">Database connection verified</label>
+                        </li>
+                        <li class="list-group-item">
+                            <input type="checkbox" class="form-check-input me-2" id="check5">
+                            <label for="check5">Application starts without errors</label>
+                        </li>
+                        <li class="list-group-item">
+                            <input type="checkbox" class="form-check-input me-2" id="check6">
+                            <label for="check6">Email notifications send successfully</label>
+                        </li>
+                        <li class="list-group-item">
+                            <input type="checkbox" class="form-check-input me-2" id="check7">
+                            <label for="check7">All pages load without errors</label>
+                        </li>
+                        <li class="list-group-item">
+                            <input type="checkbox" class="form-check-input me-2" id="check8">
+                            <label for="check8">Analytics charts display correctly</label>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Common Maintenance Tasks -->
+    <div class="row mb-4">
+        <!-- Bug Fixes -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">🐛 Bug Fixes (Corrective Maintenance)</h5>
+                    <small>Priority: HIGH | Frequency: As needed</small>
+                </div>
+                <div class="card-body">
+                    <h6>Face Recognition Failures</h6>
+                    <p><strong>Issue:</strong> Student's face isn't recognized</p>
+                    <p><strong>Fix:</strong></p>
+                    <ol>
+                        <li>Navigate to Student Registration page</li>
+                        <li>Have student re-register with better lighting</li>
+                        <li>Ensure 5 clear face images are captured</li>
+                        <li>System automatically retrains the model</li>
+                    </ol>
+
+                    <hr>
+
+                    <h6>Login Issues</h6>
+                    <pre class="bg-light p-2"><code>sqlite3 database.sqlite3 "SELECT username, role FROM users WHERE username='[username]';"</code></pre>
+
+                    <hr>
+
+                    <h6>Email Notifications Not Sending</h6>
+                    <ul>
+                        <li>Check <code>.env</code> file for correct SMTP settings</li>
+                        <li>Verify SMTP_PORT=465 (SSL connection)</li>
+                        <li>Check network allows port 465 traffic</li>
+                        <li>Verify Gmail App Password is still valid</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Updates -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">📊 Data Updates</h5>
+                    <small>Priority: MEDIUM | Frequency: Weekly</small>
+                </div>
+                <div class="card-body">
+                    <h6>View All Students</h6>
+                    <pre class="bg-light p-2"><code>sqlite3 database.sqlite3 "SELECT student_id, name, email FROM students;"</code></pre>
+
+                    <h6>Update Student Email</h6>
+                    <pre class="bg-light p-2"><code>sqlite3 database.sqlite3 "UPDATE students SET email='newemail@tut4life.ac.za' WHERE student_id='123456789';"</code></pre>
+
+                    <h6>View Upcoming Sessions</h6>
+                    <pre class="bg-light p-2"><code>sqlite3 database.sqlite3 "SELECT class_name, date, start_time, end_time FROM classes WHERE date >= date('now');"</code></pre>
+
+                    <h6>Database Backup (Run Daily)</h6>
+                    <pre class="bg-light p-2"><code>$date = Get-Date -Format "yyyy-MM-dd"
+Copy-Item database.sqlite3 "backups/database_$date.sqlite3"</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Checks -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">✅ System Checks</h5>
+                    <small>Priority: HIGH | Frequency: Weekly</small>
+                </div>
+                <div class="card-body">
+                    <h6>Test Face Recognition Module</h6>
+                    <pre class="bg-light p-2"><code>python -c "import face_recognition; print('Face recognition module OK')"</code></pre>
+
+                    <h6>Check Database Integrity</h6>
+                    <pre class="bg-light p-2"><code>sqlite3 database.sqlite3 "PRAGMA integrity_check;"</code></pre>
+
+                    <h6>Count Records</h6>
+                    <pre class="bg-light p-2"><code>sqlite3 database.sqlite3 "SELECT COUNT(*) FROM students;"
+sqlite3 database.sqlite3 "SELECT COUNT(*) FROM attendance;"</code></pre>
+
+                    <h6>Restart Application</h6>
+                    <pre class="bg-light p-2"><code>taskkill /F /IM python.exe
+python app.py</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Monitoring -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">📈 Performance Monitoring</h5>
+                    <small>Priority: MEDIUM | Frequency: Weekly review</small>
+                </div>
+                <div class="card-body">
+                    <h6>Key Metrics to Monitor</h6>
+                    <ul>
+                        <li><strong>Recognition Speed:</strong> Target &lt; 3 seconds per student</li>
+                        <li><strong>Email Delivery:</strong> Success rate should be &gt; 95%</li>
+                        <li><strong>Page Load Time:</strong> Should be &lt; 3 seconds</li>
+                    </ul>
+
+                    <h6>Check Recent Errors</h6>
+                    <pre class="bg-light p-2"><code>Select-String -Path "*.log" -Pattern "ERROR" | Select-Object -Last 20</code></pre>
+
+                    <h6>Monitor Python Process</h6>
+                    <pre class="bg-light p-2"><code>Get-Process python | Select-Object CPU, PM, WS</code></pre>
+
+                    <h6>When to Optimize</h6>
+                    <ul>
+                        <li>Recognition takes &gt; 5 seconds consistently</li>
+                        <li>Pages load slowly (&gt; 3 seconds)</li>
+                        <li>Email notifications fail frequently</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security Updates -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">🔒 Security Updates</h5>
+                    <small>Priority: HIGH | Frequency: Monthly</small>
+                </div>
+                <div class="card-body">
+                    <h6>Monthly Security Checklist</h6>
+                    <ul class="list-unstyled">
+                        <li>☐ Review user accounts and remove inactive ones</li>
+                        <li>☐ Check database file permissions</li>
+                        <li>☐ Verify HTTPS certificates are valid</li>
+                        <li>☐ Update Gmail app password if needed</li>
+                        <li>☐ Ensure <code>.env</code> file is not exposed</li>
+                    </ul>
+
+                    <h6>Check File Permissions</h6>
+                    <pre class="bg-light p-2"><code>icacls database.sqlite3</code></pre>
+
+                    <h6>Regenerate SSL Certificates</h6>
+                    <pre class="bg-light p-2"><code>python generate_cert.py</code></pre>
+
+                    <h6>Review Admin Users</h6>
+                    <pre class="bg-light p-2"><code>sqlite3 database.sqlite3 "SELECT username, role, created_at FROM users WHERE role='admin';"</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback & Documentation -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">💬 Feedback & Documentation</h5>
+                    <small>Priority: MEDIUM | Frequency: After each session</small>
+                </div>
+                <div class="card-body">
+                    <h6>Collect Feedback From:</h6>
+                    <ul>
+                        <li><strong>Invigilators:</strong> How long did attendance take? Any recognition failures?</li>
+                        <li><strong>Students:</strong> Was registration clear? Any problems?</li>
+                        <li><strong>System Logs:</strong> Failed recognitions, processing times</li>
+                    </ul>
+
+                    <h6>Maintenance Log Template</h6>
+                    <pre class="bg-light p-2"><code>## [Date: YYYY-MM-DD] Version X.X.X
+
+### Issues Fixed
+- Issue description
+- Root cause
+- What was changed
+
+### Updates Done
+- What was updated
+- Why it was needed
+
+### Known Issues
+- Current problems
+- Temporary workarounds</code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Contacts -->
+    <div class="card border-danger mb-4">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0">📞 Emergency Contacts</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>System Developer</h6>
+                    <p class="mb-1"><strong>Name:</strong> Thulane Masilela</p>
+                    <p class="mb-1"><strong>Phone:</strong> 0660557877</p>
+                    <p class="mb-1"><strong>Email:</strong> thulanemasilela8@gmail.com</p>
+                </div>
+                <div class="col-md-6">
+                    <h6>For Critical Issues:</h6>
+                    <ol>
+                        <li>Document the error (screenshot/logs)</li>
+                        <li>Note what action caused it</li>
+                        <li>Contact developer immediately</li>
+                        <li>Do not restart system until advised</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Version History -->
+    <div class="card mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">🔄 Version History</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Version</th>
+                        <th>Date</th>
+                        <th>Changes</th>
+                        <th>Maintainer</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="badge bg-primary">v1.2.0</span></td>
+                        <td>2025-11-11</td>
+                        <td>Fixed performance analytics, updated registration</td>
+                        <td>Thulane Masilela</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge bg-secondary">v1.1.0</span></td>
+                        <td>2025-11-01</td>
+                        <td>Added appeals system</td>
+                        <td>Thulane Masilela</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge bg-secondary">v1.0.0</span></td>
+                        <td>2025-10-15</td>
+                        <td>Initial MVP release</td>
+                        <td>Thulane Masilela</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MVP Philosophy -->
+    <div class="alert alert-info">
+        <h5><strong>⚙️ MVP Maintenance Philosophy</strong></h5>
+        <blockquote class="mb-3">
+            <em>"Maintenance in the MVP stage means keeping the SRSEVA system stable, usable, and reliable with minimal effort and cost — just enough to collect real-world feedback and ensure the core functions (face recognition, entry validation, and attendance recording) work consistently."</em>
+        </blockquote>
+        <h6>Key Principles:</h6>
+        <ol>
+            <li><strong>Fix what's broken</strong> - Don't add features during maintenance</li>
+            <li><strong>Keep it simple</strong> - Minimal intervention is best</li>
+            <li><strong>Document everything</strong> - Track all changes for future reference</li>
+            <li><strong>Listen to users</strong> - They experience the real pain points</li>
+            <li><strong>Secure first</strong> - Never compromise on security</li>
+            <li><strong>Test before deploy</strong> - Verify every change works</li>
+        </ol>
+    </div>
+
+    <!-- Additional Resources -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">📚 Additional Resources</h5>
+        </div>
+        <div class="card-body">
+            <ul>
+                <li><strong>Detailed Guide:</strong> <code>MAINTENANCE_GUIDE.md</code></li>
+                <li><strong>Email Setup:</strong> <code>EMAIL_SETUP.md</code></li>
+                <li><strong>MVP Features:</strong> <code>MVP_COMPLETE.md</code></li>
+                <li><strong>Implementation Status:</strong> <code>IMPLEMENTATION_STATUS.md</code></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<style>
+    pre {
+        font-size: 0.875rem;
+        border-radius: 0.25rem;
+    }
+    code {
+        color: #d63384;
+    }
+    .card {
+        box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+    }
+</style>
+{% endblock %}
