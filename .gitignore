@@ -42,3 +42,8 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.bak
+*.temp
+
+# Cloudflare tunnel
+cloudflared.exe
+cloudflared

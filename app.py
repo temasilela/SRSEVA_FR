@@ -2915,9 +2915,12 @@ if __name__ == '__main__':
     print("   /video_feed    - Live camera feed (server-side)")
     print("\nPress Ctrl+C to stop the server")
     
+    # Use environment variable to determine debug mode (False for production)
+    debug_mode = os.environ.get('FLASK_DEBUG', 'False').lower() == 'true'
+    
     if use_https:
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(cert_file, key_file)
-        app.run(host='0.0.0.0', port=5000, debug=True, ssl_context=context)
+        app.run(host='0.0.0.0', port=5000, debug=debug_mode, ssl_context=context)
     else:
-        app.run(host='0.0.0.0', port=5000, debug=True)
+        app.run(host='0.0.0.0', port=5000, debug=debug_mode)
