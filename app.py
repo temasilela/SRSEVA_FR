@@ -13,7 +13,15 @@ from functools import wraps
 
 import cv2
 import numpy as np
-import face_recognition
+
+# Make face_recognition optional for deployment on limited platforms
+try:
+    import face_recognition
+    FACE_RECOGNITION_AVAILABLE = True
+except ImportError:
+    FACE_RECOGNITION_AVAILABLE = False
+    print("WARNING: face_recognition not available. Face recognition features will be disabled.")
+
 from flask import Flask, render_template, request, jsonify, g, session, Response, url_for, redirect, flash
 from werkzeug.security import generate_password_hash, check_password_hash
 
