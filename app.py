@@ -390,25 +390,31 @@ def init_db(app: Flask) -> None:
         except sqlite3.OperationalError:
             pass  # Column might not exist yet
         
-        # Migrate old attendance data: convert timestamp to date/time_in
-        db.execute("""
-            UPDATE attendance 
-            SET date = DATE(timestamp),
-                time_in = TIME(timestamp),
-                status = 'Checked In'
-            WHERE date IS NULL AND timestamp IS NOT NULL
-        """)
+        # Migrate old attendance data: convert timestamp to date/time_in (only if timestamp column exists)
+        try:
+            db.execute("""
+                UPDATE attendance 
+                SET date = DATE(timestamp),
+                    time_in = TIME(timestamp),
+                    status = 'Checked In'
+                WHERE date IS NULL AND timestamp IS NOT NULL
+            """)
+        except sqlite3.OperationalError:
+            pass  # timestamp column doesn't exist (fresh database)
         
-        # Update attendance records without class_name
-        db.execute("""
-            UPDATE attendance 
-            SET class_name = (
-                SELECT class_name FROM students 
-                WHERE students.student_id = attendance.student_id 
-                LIMIT 1
-            )
-            WHERE class_name IS NULL
-        """)
+        # Update attendance records without class_name (only if needed)
+        try:
+            db.execute("""
+                UPDATE attendance 
+                SET class_name = (
+                    SELECT class_name FROM students 
+                    WHERE students.student_id = attendance.student_id 
+                    LIMIT 1
+                )
+                WHERE class_name IS NULL
+            """)
+        except sqlite3.OperationalError:
+            pass  # May fail on fresh database
         
         # Create indexes for performance (with IF NOT EXISTS check)
         try:
